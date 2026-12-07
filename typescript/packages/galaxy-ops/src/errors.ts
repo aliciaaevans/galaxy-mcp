@@ -136,6 +136,7 @@ export function classifyHttp(status: number, errorBody: unknown): GalaxyError {
   let error: GalaxyError;
   if (status === 401 || status === 403) error = new GalaxyAuthError(errMsg ?? `Unauthorized (${status})`);
   else if (status === 404) error = new GalaxyNotFoundError(errMsg ?? "Not found (404)");
+  else if (status != 429 && status >= 400 && status < 500) error = new GalaxyValidationError(errMsg ?? `HTTP ${status}`);
   else error = new GalaxyConnectionError(errMsg ?? `HTTP ${status}`, status);
   if (errCode !== undefined) error.errCode = errCode;
   return error;

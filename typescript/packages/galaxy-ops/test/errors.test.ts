@@ -7,13 +7,18 @@ import {
   ToolRequestRejectedError,
   JobFailedError,
   classifyHttp,
+  GalaxyValidationError,
 } from "../src/errors";
 
 describe("error classification", () => {
-  it("maps 401/403 -> auth, 404 -> not found", () => {
+  it("maps 401/403/429 -> auth, 404 -> not found, all other 4xx -> validation", () => {
+    expect(classifyHttp(400, undefined)).toBeInstanceOf(GalaxyValidationError);
     expect(classifyHttp(401, undefined)).toBeInstanceOf(GalaxyAuthError);
     expect(classifyHttp(403, undefined)).toBeInstanceOf(GalaxyAuthError);
     expect(classifyHttp(404, undefined)).toBeInstanceOf(GalaxyNotFoundError);
+    expect(classifyHttp(409, undefined)).toBeInstanceOf(GalaxyValidationError);
+    expect(classifyHttp(422, undefined)).toBeInstanceOf(GalaxyValidationError);
+    expect(classifyHttp(429, undefined)).toBeInstanceOf(GalaxyConnectionError);
   });
   it("maps other non-2xx to a generic connection error carrying status", () => {
     const e = classifyHttp(500, { err_msg: "boom" });
@@ -62,6 +67,7 @@ describe("GalaxyError.kind", () => {
     expect(new GalaxyNotFoundError("x").kind).toBe("not_found");
     expect(new GalaxyConnectionError("x", 500).kind).toBe("connection");
     expect(new GalaxyVersionError("x").kind).toBe("version");
+    expect(new GalaxyValidationError("x").kind).toBe("validation");
     expect(new ToolRequestRejectedError("t", "m").kind).toBe("tool_request_rejected");
     expect(new JobFailedError("j", "error").kind).toBe("job_failed");
   });
@@ -72,6 +78,7 @@ describe("GalaxyError.kind", () => {
     }
   });
   it("classifyHttp returns subclasses whose kind matches the status", () => {
+    expect(classifyHttp(400, null).kind).toBe("validation");
     expect(classifyHttp(401, null).kind).toBe("auth");
     expect(classifyHttp(404, null).kind).toBe("not_found");
     expect(classifyHttp(500, { err_msg: "boom" }).kind).toBe("connection");
