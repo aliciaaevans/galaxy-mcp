@@ -16,6 +16,7 @@ describe("error classification", () => {
     expect(classifyHttp(401, undefined)).toBeInstanceOf(GalaxyAuthError);
     expect(classifyHttp(403, undefined)).toBeInstanceOf(GalaxyAuthError);
     expect(classifyHttp(404, undefined)).toBeInstanceOf(GalaxyNotFoundError);
+    expect(classifyHttp(408, undefined)).toBeInstanceOf(GalaxyConnectionError);
     expect(classifyHttp(409, undefined)).toBeInstanceOf(GalaxyValidationError);
     expect(classifyHttp(422, undefined)).toBeInstanceOf(GalaxyValidationError);
     expect(classifyHttp(429, undefined)).toBeInstanceOf(GalaxyConnectionError);
@@ -73,7 +74,7 @@ describe("GalaxyError.kind", () => {
   });
   it("does not classify any HTTP status as a version problem", () => {
     // The version kind is only ever raised before a request; no status maps to it.
-    for (const status of [400, 401, 403, 404, 409, 422, 500, 502, 503]) {
+    for (const status of [400, 401, 403, 404, 408, 409, 422, 429, 500, 502, 503]) {
       expect(classifyHttp(status, null).kind).not.toBe("version");
     }
   });
